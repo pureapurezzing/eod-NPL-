@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EOD·NPL 매입 리스크 분석툴</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1a2230;--mu:#667085;--bd:#dde1e8;--ac:#1f4fd8;--ok:#13795b;--wn:#b7791f;--bad:#c53030;--okb:#e3f5ee;--wnb:#fdf3dc;--badb:#fde8e8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141b;--card:#181e28;--tx:#e8ecf3;--mu:#97a1b3;--bd:#2b3445;--ac:#6f93ff;--ok:#4ed1a1;--wn:#f0b955;--bad:#ff8080;--okb:#12352b;--wnb:#3a2f14;--badb:#3d1c1c;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+.w{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:4px 0}.sub{color:var(--mu);font-size:13px;margin-bottom:16px}
+h2{font-size:16px;margin:0 0 12px}
+.g{display:grid;gap:16px;grid-template-columns:1fr}@media(min-width:900px){.g{grid-template-columns:1.1fr .9fr}}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+.f{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+label{display:block;font-size:12px;color:var(--mu)}
+input,select{width:100%;margin-top:3px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{flex:1;min-width:90px;padding:9px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:8px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.it{border-top:1px solid var(--bd);padding:10px 0}.it b{font-size:14px}.it small{display:block;color:var(--mu);font-size:12px}
+.rd{display:flex;gap:6px;margin-top:6px}.rd button{flex:1;padding:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
+.rd button.s0{background:var(--okb);border-color:var(--ok);color:var(--ok)}.rd button.s1{background:var(--wnb);border-color:var(--wn);color:var(--wn)}.rd button.s2{background:var(--badb);border-color:var(--bad);color:var(--bad)}
+.ko{font-size:11px;color:var(--bad);border:1px solid var(--bad);border-radius:4px;padding:0 4px;margin-left:4px}
+.vd{padding:14px;border-radius:10px;font-weight:700;font-size:18px;margin-bottom:12px}
+.vd small{display:block;font-weight:400;font-size:13px;margin-top:4px}
+.v-ok{background:var(--okb);color:var(--ok)}.v-wn{background:var(--wnb);color:var(--wn)}.v-bad{background:var(--badb);color:var(--bad)}
+.k{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.k div{background:var(--bg);border-radius:8px;padding:8px 10px}.k span{display:block;font-size:12px;color:var(--mu)}.k b{font-size:16px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+ul{margin:6px 0 0;padding-left:18px;font-size:13px}li{margin-bottom:3px}
+.neg{color:var(--bad)}.pos{color:var(--ok)}
+.bar{height:8px;background:var(--bd);border-radius:4px;overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%}
+.dis{font-size:12px;color:var(--mu);margin-top:8px}
+</style></head><body><div class="w">
+<h1>EOD·NPL 자산 매입 리스크 분석툴</h1>
+<div class="sub">리테일 / 오피스텔 · 정량 수익성(Base·Stress) + 정성 체크리스트 + 중대위험(Knock-out) 판정 · 단위: 억원</div>
+<div class="g"><div>
+<div class="c"><h2>1. 대상 구분</h2>
+<div class="seg" id="sa"><button data-v="retail" class="on">리테일</button><button data-v="officetel">오피스텔</button></div>
+<div class="seg" id="sm"><button data-v="eod" class="on">EOD 자산(직접 인수)</button><button data-v="npl">NPL(채권 매입)</button></div></div>
+<div class="c"><h2>2. 정량 입력</h2><div class="f" id="inp"></div></div>
+<div class="c"><h2>3. 정성 리스크 체크리스트</h2><small style="color:var(--mu)">양호 / 보통 / 위험 중 선택 (미선택은 보통으로 계산)</small><div id="ck"></div></div>
+</div>
+<div><div class="c" style="position:sticky;top:8px"><h2>분석 결과</h2><div id="out"></div></div></div></div>
+<div class="dis">※ 본 도구는 의사결정 보조용 단순 모형입니다. 실제 매입 시 권리분석·감정평가·세무·법률 전문가 검토가 필요합니다.</div>
+</div>
+<script>
+var A='retail',M='eod',ans={};
+var F=[['V','감정가(시가)',300,'a'],['P','매입가',210,'a'],['D','인수해야 할 임차보증금(대항력)',10,'a'],['N','연 NOI(현재)',12,'e'],['SR','선순위 공제액(당해세·소액보증금·선순위채권)',20,'n'],['CL','채권액(원금+연체이자)',280,'n'],['LT','차입 비율 LTV(%)',50,'a'],['R','조달금리(연 %)',6.5,'a'],['T','예상 처분/회수 기간(개월)',18,'a'],['SP','예상 처분가율(감정가 대비 %)',85,'a'],['SC','처분·회수 비용률(%)',3,'a'],['CC','취득·명도·수선 비용률(매입가 대비 %)',5,'a'],['TR','목표 연환산 수익률(%)',10,'a'],['SS','스트레스: 처분가 하락(%)',15,'a']];
+var C={
+common:[['rt','권리관계(유치권·가처분·가등기·선순위 처분금지)','등기부·현장 점유 확인',3,1],['dr','대항력 임차인 보증금 부담','인수 보증금이 매입가·감정가 대비 과대한가',3,1],['ex','출구 전략·시장 유동성','동일 유형 거래사례·수요자 풀',3,0],['vl','감정가 신뢰도·시세 괴리','감정 시점·최근 실거래·호가 괴리',2,0],['lg','건축물 위법·인허가(불법증축·용도위반·방화구획)','사용승인·위반건축물 등재',2,0],['tn','임차인 신용·만기 분포','만기 집중·연체 현황',2,0]],
+retail:[['ct','앵커 테넌트 퇴점/Co-tenancy 리스크','앵커 퇴점 시 임대료 감액·계약해지 조항',3,1],['ow','구분소유 분산·관리규약·공용부 관리','일괄 vs 분산 소유, 관리단 운영',2,0],['mk','상권 경쟁·신규 공급','반경 내 대형 리테일·온라인 대체',2,0],['ls','임대차 구조(매출연동·면적 불일치·상임법 적용)','환산보증금·권리금 회수 기회',2,0],['ut','관리비·공과금 승계 및 체납(한전·가스 등)','명의변경·미납 연체료',1,0]],
+officetel:[['rs','주거 사용 비중(주택 간주 시 세제·주임법 적용)','주민등록 전입·주거용 임대 여부',3,1],['dp','보증금 비율 / 깡통 위험(보증금÷시세)','보증금 합계가 시세의 70% 초과 시 위험',3,1],['ho','호실 분산 소유·일괄 매입 가능성','분산 시 처분 난이도·명도 부담',2,0],['sp','공급 과잉·임대 수요(역세권·산단)','입주 물량, 공실 추이',2,0],['sm','소액임차인 최우선변제·전입 세대','배당 순위 영향',2,0]],
+eod:[['ld','대주단·신탁사 동의 및 담보 구조','양도 동의, 담보 해지 조건',2,0],['df','기한이익상실 사유 해소 가능성·채무 승계 범위','미지급 이자·지연손해금 승계',2,0],['pf','공정률·준공/하자 책임(해당 시)','책임준공 이행, 하자 보수 책임',2,0]],
+npl:[['cv','근저당 설정 순위·채권최고액 대비 커버','채권최고액 초과 이자 회수 불가',3,1],['bd','배당 순위(당해세·임금채권·소액보증금)','선순위 공제 정확도',3,0],['au','경매 낙찰가율 추세·유찰 이력','동일 유형 최근 낙찰가율',2,0],['ev','명도 난이도·점유자 저항','인도명령 가능성',2,0],['tr','채권양도 통지 하자·소멸시효','시효 중단·통지 절차',2,1]]};
+function items(){return C.common.concat(C[A],C[M]);}
+function $(i){return document.getElementById(i);}
+function rIn(){var h='';F.forEach(function(f){if(f[3]==='e'&&M!=='eod')return;if(f[3]==='n'&&M!=='npl')return;
+h+='<label>'+f[1]+'<input type="number" step="any" id="i_'+f[0]+'" value="'+(f.v!==undefined?f.v:f[2])+'"></label>';});
+$('inp').innerHTML=h;document.querySelectorAll('#inp input').forEach(function(e){e.oninput=calc;});}
+function rCk(){var h='';items().forEach(function(x){var s=ans[x[0]];h+='<div class="it"><b>'+x[1]+'</b>'+(x[4]?'<span class="ko">중대</span>':'')+'<small>'+x[2]+'</small><div class="rd">';
+['양호','보통','위험'].forEach(function(l,i){h+='<button data-k="'+x[0]+'" data-l="'+i+'" class="'+(s===i?'s'+i:'')+'">'+l+'</button>';});h+='</div></div>';});
+$('ck').innerHTML=h;document.querySelectorAll('.rd button').forEach(function(b){b.onclick=function(){ans[b.dataset.k]=+b.dataset.l;rCk();calc();};});}
+function v(k){var e=$('i_'+k);return e?(parseFloat(e.value)||0):0;}
+function fx(n){return (n<0?'-':'')+Math.abs(n).toFixed(1);}
+function cl(n){return n<0?'neg':'pos';}
+function run(st,P,tr){var V=v('V'),D=M==='eod'?v('D'):0,y=(v('T')+(st?6:0))/12,lt=v('LT')/100,r=v('R')/100,c=v('CC')/100;
+var sale=V*v('SP')/100*(st?1-v('SS')/100:1),net=sale*(1-v('SC')/100),G;
+if(M==='eod'){G=net+v('N')*(st?0.7:1)*y;}else{G=Math.min(v('CL'),Math.max(0,net-v('SR')-v('D')));D=0;}
+var k=1+c+lt*r*y,pr=G-D-P*k,eq=P*(1+c-lt)+D,ann=eq>0?pr/eq/y:0;
+var mx=null;if(tr!==undefined){var q=tr*y;mx=(G-D*(1+q))/(k+q*(1+c-lt));}
+return{G:G,pr:pr,eq:eq,ann:ann,mx:mx,y:y,net:net};}
+function calc(){var P=v('P'),V=v('V'),tr=v('TR')/100;var b=run(0,P,tr),s=run(1,P,0),bm=b.mx,sm=s.mx;
+var its=items(),W=0,S=0,ko=[],rk=[];its.forEach(function(x){var l=ans[x[0]];if(l===undefined)l=1;W+=2*x[3];S+=l*x[3];if(l===2){rk.push(x[1]);if(x[4])ko.push(x[1]);}});
+var sc=Math.round(100*(1-S/W)),fl=[];
+if(P/V>0.9)fl.push('매입가율 '+(P/V*100).toFixed(0)+'%: 감정가 대비 할인 폭이 작습니다.');
+if(v('LT')>70)fl.push('차입 비율이 70%를 초과합니다. 금리·기간 확대에 취약합니다.');
+if(M==='eod'&&v('D')/V>0.35)fl.push('인수 보증금이 감정가의 35%를 초과합니다.');
+if(A==='officetel'&&M==='eod'&&v('D')/V>0.6)fl.push('보증금이 시세의 60%를 넘어 깡통 위험이 큽니다.');
+if(s.pr<0)fl.push('스트레스 시나리오에서 손실이 발생합니다('+fx(s.pr)+'억).');
+if(M==='npl'&&P>v('CL'))fl.push('매입가가 채권액을 초과합니다.');
+var cls,t,sub;
+if(ko.length||s.pr<-0.2*P){cls='bad';t='매입 보류 / 재검토';sub=ko.length?'중대 리스크 항목이 선택되었습니다. 해소 전에는 매입을 권하지 않습니다.':'스트레스 손실이 매입가의 20%를 초과합니다.';}
+else if(b.ann>=tr&&s.pr>=0&&sc>=65){cls='ok';t='매입 가능';sub='목표수익률을 충족하고 스트레스에서도 원금이 보전됩니다.';}
+else if(b.pr>0&&sc>=50){cls='wn';t='조건부 검토';sub='가격 재협상 또는 리스크 해소 조건부로 진행을 검토할 수 있습니다.';}
+else{cls='bad';t='매입 보류';sub='수익성 또는 정성 리스크가 기준에 미달합니다.';}
+var col=sc>=65?'var(--ok)':sc>=50?'var(--wn)':'var(--bad)';
+var h='<div class="vd v-'+cls+'">'+t+'<small>'+sub+'</small></div>';
+h+='<div style="font-size:13px">정성 안전도 점수 <b>'+sc+'</b>/100</div><div class="bar"><i style="width:'+sc+'%;background:'+col+'"></i></div>';
+h+='<div class="k"><div><span>매입가율(대감정가)</span><b>'+(P/V*100).toFixed(1)+'%</b></div><div><span>총투입 자기자본</span><b>'+fx(b.eq)+'억</b></div><div><span>목표수익률 달성 최대 매입가</span><b>'+fx(bm)+'억</b></div><div><span>스트레스 손익분기 매입가</span><b>'+fx(sm)+'억</b></div></div>';
+h+='<div class="tw"><table><tr><th>시나리오</th><th>회수/처분순액</th><th>순손익</th><th>연환산 수익률</th></tr>';
+h+='<tr><td>Base</td><td>'+fx(b.G)+'</td><td class="'+cl(b.pr)+'">'+fx(b.pr)+'</td><td class="'+cl(b.ann)+'">'+(b.ann*100).toFixed(1)+'%</td></tr>';
+h+='<tr><td>Stress</td><td>'+fx(s.G)+'</td><td class="'+cl(s.pr)+'">'+fx(s.pr)+'</td><td class="'+cl(s.ann)+'">'+(s.ann*100).toFixed(1)+'%</td></tr></table></div>';
+h+='<div class="dis">Stress = 처분가 '+v('SS')+'% 하락 + 기간 6개월 연장'+(M==='eod'?' + NOI 30% 감소':'')+'</div>';
+if(ko.length)h+='<b style="font-size:13px">중대 리스크</b><ul>'+ko.map(function(x){return'<li class="neg">'+x+'</li>';}).join('')+'</ul>';
+var oth=rk.filter(function(x){return ko.indexOf(x)<0;});if(oth.length)h+='<b style="font-size:13px;display:block;margin-top:8px">위험 항목</b><ul>'+oth.map(function(x){return'<li>'+x+'</li>';}).join('')+'</ul>';
+if(fl.length)h+='<b style="font-size:13px;display:block;margin-top:8px">주의 신호</b><ul>'+fl.map(function(x){return'<li>'+x+'</li>';}).join('')+'</ul>';
+$('out').innerHTML=h;}
+function seg(id,fn){document.querySelectorAll('#'+id+' button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#'+id+' button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');fn(b.dataset.v);rIn();rCk();calc();};});}
+seg('sa',function(x){A=x;});seg('sm',function(x){M=x;});
+rIn();rCk();calc();
+</script></body></html>
